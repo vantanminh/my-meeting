@@ -1,4 +1,4 @@
-name: Build and publish Windows release
+name: Build and publish desktop releases
 
 on:
   push:
@@ -15,8 +15,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release:
+  build-windows:
     runs-on: windows-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
     env:
       DOTNET_CLI_TELEMETRY_OPTOUT: "1"
       MEETING_ASSISTANT_FIREBASE_API_KEY: ${{ vars.MEETING_ASSISTANT_FIREBASE_API_KEY }}
@@ -95,7 +98,7 @@ jobs:
             choco install innosetup --no-progress --yes
           }
 
-      - name: Build self-contained installer
+      - name: Build self-contained Windows installer
         shell: pwsh
         env:
           RELEASE_VERSION: ${{ steps.version.outputs.version }}
@@ -109,15 +112,92 @@ jobs:
           if ($installer.Length -le 0) { throw "The installer was not produced." }
           Write-Host "Built $($installer.FullName) ($($installer.Length) bytes)."
 
+      - name: Upload Windows installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: meeting-assistant-windows-installer
+          path: dist/MeetingAssistant-Setup.exe
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Upload application payload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: meeting-assistant-windows-publish
+          path: src/MeetingAssistant/bin/Release/net8.0-windows/win-x64/publish
+          if-no-files-found: error
+          retention-days: 1
+
+  build-fedora-rpm:
+    needs: build-windows
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_VERSION: ${{ needs.build-windows.outputs.version }}
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Download application payload
+        uses: actions/download-artifact@v4
+        with:
+          name: meeting-assistant-windows-publish
+          path: publish
+
+      - name: Build Fedora RPM
+        run: |
+          mkdir -p dist
+          docker run --rm \
+            -e RELEASE_VERSION \
+            -v "$PWD:/work" \
+            -w /work \
+            fedora:latest \
+            bash -lc 'dnf install -q -y rpm-build >/dev/null && ./installer/build-fedora-rpm.sh publish "$RELEASE_VERSION" dist'
+
+      - name: Upload Fedora RPM artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: meeting-assistant-fedora-rpm
+          path: dist/*.rpm
+          if-no-files-found: error
+          retention-days: 1
+
+  publish-release:
+    needs:
+      - build-windows
+      - build-fedora-rpm
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_VERSION: ${{ needs.build-windows.outputs.version }}
+      RELEASE_TAG: ${{ needs.build-windows.outputs.tag }}
+
+    steps:
+      - name: Download Windows installer
+        uses: actions/download-artifact@v4
+        with:
+          name: meeting-assistant-windows-installer
+          path: release-assets
+
+      - name: Download Fedora RPM
+        uses: actions/download-artifact@v4
+        with:
+          name: meeting-assistant-fedora-rpm
+          path: release-assets
+
       - name: Publish GitHub Release
-        shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_VERSION: ${{ steps.version.outputs.version }}
-          RELEASE_TAG: ${{ steps.version.outputs.tag }}
         run: |
-          gh release create $env:RELEASE_TAG .\dist\MeetingAssistant-Setup.exe `
-            --repo $env:GITHUB_REPOSITORY `
-            --target $env:GITHUB_SHA `
-            --title "Meeting Assistant $env:RELEASE_VERSION" `
+          shopt -s nullglob
+          assets=(release-assets/*.exe release-assets/*.rpm)
+          if [ "${#assets[@]}" -ne 2 ]; then
+            echo "Expected exactly one Windows installer and one Fedora RPM; found ${#assets[@]} assets." >&2
+            ls -la release-assets >&2
+            exit 1
+          fi
+
+          gh release create "$RELEASE_TAG" "${assets[@]}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Meeting Assistant $RELEASE_VERSION" \
             --generate-notes

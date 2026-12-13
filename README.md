@@ -115,11 +115,21 @@ winget install --id JRSoftware.InnoSetup -e
 
 The generated installer is `dist\MeetingAssistant-Setup.exe`. Do not put an OpenAI API key in this installer; each user sets their own key from Settings.
 
+## Fedora package
+
+Each GitHub release also publishes a Fedora RPM named like `meeting-assistant-<version>-1.fcXX.x86_64.rpm`. On Fedora x86_64, install it with:
+
+```bash
+sudo dnf install ./meeting-assistant-<version>-1.fcXX.x86_64.rpm
+```
+
+The package installs a `Meeting Assistant` desktop entry and the `meeting-assistant` command. This is a Wine compatibility package around the self-contained Windows build, not a native Linux port: installation and basic startup are supported, but microphone/system-audio capture, tray integration, global hotkeys, and automatic updates depend on Windows-specific APIs and can differ or fail under Wine. The package carries an app-local ICU copy because Wine's Windows ICU shim is not reliable on current Fedora releases. A native Fedora version would require replacing the WPF/WASAPI shell with a Linux-native UI and audio stack.
+
 ## GitHub update channel and CI/CD release
 
 The app checks a public GitHub repository for its latest non-prerelease release when a workspace opens and periodically in the background. When a newer release contains `MeetingAssistant-Setup.exe`, the app waits until it is idle, downloads the package with byte-level progress, and shows a dedicated in-app update surface for downloading, installing, and restarting. The installer runs silently and relaunches Meeting Assistant automatically, so the user never has to step through an installer wizard. Network checks are bounded by a short timeout so an unavailable GitHub does not block the UI.
 
-The workflow at `.github/workflows/release.yml` runs on every push to `main` or `master` (and can be started manually). It finds the highest existing `vMAJOR.MINOR.PATCH` tag, increments the patch number, embeds that version into the executable and installer, builds the self-contained `.exe`, and publishes a GitHub Release with the installer asset. Version numbers are therefore advanced by release tags and do not require a source-code version commit or a CI loop.
+The workflow at `.github/workflows/release.yml` runs on every push to `main` or `master` (and can be started manually). It finds the highest existing `vMAJOR.MINOR.PATCH` tag, increments the patch number, embeds that version into the executable and installer, builds the self-contained Windows `.exe` and Fedora compatibility `.rpm`, and publishes both as GitHub Release assets. Version numbers are therefore advanced by release tags and do not require a source-code version commit or a CI loop.
 
 Before enabling the workflow:
 

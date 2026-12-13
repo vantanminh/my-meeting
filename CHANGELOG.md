@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Packaging
+
+- GitHub releases now include a Fedora x86_64 RPM alongside the Windows installer. The RPM installs the Windows build through Wine with a desktop entry; it is a compatibility package rather than a native Linux port. The app now carries a fixed app-local ICU copy so .NET globalization does not depend on Wine's incomplete Windows ICU shim.
+
 ### Speed
 
 - The app stays responsive while a meeting is processing. Saving the workspace now happens in the background, progress updates redraw only the processing meeting instead of every list, and search waits until you stop typing.
