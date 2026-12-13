@@ -193,15 +193,30 @@ try
 
     var processed = await services.DemoIntelligence.ProcessAsync(
         recording,
-        new Progress<ProcessingProgress>(value => progressValues.Add(value)));
+        new Progress<ProcessingProgress>(value =>
+        {
+            lock (progressValues) progressValues.Add(value);
+        }));
     Console.WriteLine("processing complete");
+
+    var progressDeadline = DateTime.UtcNow.AddSeconds(5);
+    while (true)
+    {
+        bool reportedCompletion;
+        lock (progressValues) reportedCompletion = progressValues.Any(value => value.Percent == 100);
+        if (reportedCompletion || DateTime.UtcNow >= progressDeadline) break;
+        await Task.Delay(25);
+    }
 
     if (processed.Meeting.Status != MeetingStatus.Ready) failures.Add("processed meeting should be ready");
     if (processed.Meeting.Transcript.Count < 2) failures.Add("processed meeting should contain speaker turns");
     if (processed.Meeting.Speakers.Count < 2) failures.Add("processed meeting should contain speakers");
     if (processed.Meeting.Summary.ActionItems.Count < 1) failures.Add("processed meeting should contain an action item");
     if (processed.Meeting.Summary.ImportantMoments.Count < 1) failures.Add("processed meeting should contain an important moment");
-    if (progressValues.Count == 0 || progressValues[^1].Percent != 100) failures.Add("processing should report completion");
+    lock (progressValues)
+    {
+        if (!progressValues.Any(value => value.Percent == 100)) failures.Add("processing should report completion");
+    }
     var syncResult = await services.CloudSyncService.SyncAsync(processed.Meeting);
     if (!syncResult.Success) failures.Add("local/cloud sync should preserve a meeting when Firebase is not configured");
 
