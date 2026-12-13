@@ -4,7 +4,7 @@
 
 ### Packaging
 
-- GitHub releases now include a Fedora x86_64 RPM alongside the Windows installer. The RPM installs the Windows build through Wine with a desktop entry; it is a compatibility package rather than a native Linux port. The app now carries a fixed app-local ICU copy so .NET globalization does not depend on Wine's incomplete Windows ICU shim.
+- GitHub releases now include a Fedora x86_64 RPM alongside the Windows installer. The RPM installs a native Avalonia/.NET Linux build with a desktop entry; Wine is not used. Linux recording uses `parecord` against the user's PipeWire/PulseAudio session, while transcription, summaries, ffmpeg-backed audio preparation, and the local meeting library reuse the existing .NET services.
 
 ### Speed
 

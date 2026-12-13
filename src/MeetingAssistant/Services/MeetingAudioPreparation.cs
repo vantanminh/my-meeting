@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Diagnostics;
 using System.IO;
 using System.Text;
 using MeetingAssistant.Models;
@@ -279,7 +280,7 @@ internal static class MeetingAudioPreparation
         Action<double> reportFraction)
     {
         if (!OperatingSystem.IsWindowsVersionAtLeast(6, 2))
-            return false;
+            return TryEncodeMp3WithFfmpeg(wavPath, mp3Path, cancellationToken, reportFraction);
 
         try
         {
@@ -303,6 +304,89 @@ internal static class MeetingAudioPreparation
             TryDeleteFile(mp3Path);
             return false;
         }
+    }
+
+    private static bool TryEncodeMp3WithFfmpeg(
+        string wavPath,
+        string mp3Path,
+        CancellationToken cancellationToken,
+        Action<double> reportFraction)
+    {
+        var ffmpeg = FindExecutable("ffmpeg");
+        if (ffmpeg is null) return false;
+
+        try
+        {
+            var startInfo = new ProcessStartInfo
+            {
+                FileName = ffmpeg,
+                UseShellExecute = false,
+                RedirectStandardError = true,
+                CreateNoWindow = true
+            };
+            startInfo.ArgumentList.Add("-y");
+            startInfo.ArgumentList.Add("-hide_banner");
+            startInfo.ArgumentList.Add("-loglevel");
+            startInfo.ArgumentList.Add("error");
+            startInfo.ArgumentList.Add("-i");
+            startInfo.ArgumentList.Add(wavPath);
+            startInfo.ArgumentList.Add("-ar");
+            startInfo.ArgumentList.Add(Mp3SampleRate.ToString());
+            startInfo.ArgumentList.Add("-ac");
+            startInfo.ArgumentList.Add("1");
+            startInfo.ArgumentList.Add("-codec:a");
+            startInfo.ArgumentList.Add("libmp3lame");
+            startInfo.ArgumentList.Add("-b:a");
+            startInfo.ArgumentList.Add($"{Mp3Bitrate / 1000}k");
+            startInfo.ArgumentList.Add(mp3Path);
+
+            using var process = Process.Start(startInfo);
+            if (process is null) return false;
+            using var cancellation = cancellationToken.Register(() =>
+            {
+                try
+                {
+                    if (!process.HasExited) process.Kill(entireProcessTree: true);
+                }
+                catch (InvalidOperationException)
+                {
+                }
+            });
+            process.WaitForExit();
+            cancellationToken.ThrowIfCancellationRequested();
+            reportFraction(1);
+            return process.ExitCode == 0 && File.Exists(mp3Path) && new FileInfo(mp3Path).Length > 0;
+        }
+        catch (OperationCanceledException)
+        {
+            TryDeleteFile(mp3Path);
+            throw;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            MeetingProcessingLog.Write("meeting_audio_compression_skipped", "-", "ffmpeg", "skipped", null, exception.GetType().Name);
+            TryDeleteFile(mp3Path);
+            return false;
+        }
+    }
+
+    private static string? FindExecutable(string name)
+    {
+        foreach (var fixedPath in new[] { "/usr/bin/", "/usr/sbin/", "/bin/" })
+        {
+            var candidate = fixedPath + name;
+            if (File.Exists(candidate)) return candidate;
+        }
+
+        var path = Environment.GetEnvironmentVariable("PATH");
+        if (string.IsNullOrWhiteSpace(path)) return null;
+        foreach (var directory in path.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
+        {
+            var candidate = Path.Combine(directory, name);
+            if (File.Exists(candidate)) return candidate;
+        }
+
+        return null;
     }
 
     internal static WaveStream OpenWaveFile(string path)

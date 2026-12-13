@@ -1,10 +1,18 @@
-Microsoft Visual Studio Solution File, Format Version 12.00
+﻿Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MeetingAssistant", "src\MeetingAssistant\MeetingAssistant.csproj", "{B37D54CE-BAD7-4D79-9D21-EE58F5D65C7E}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MeetingAssistant.Smoke", "tests\MeetingAssistant.Smoke\MeetingAssistant.Smoke.csproj", "{B7F69B95-B3B9-4F7D-8D33-2DC2A2F7C7CC}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{4F116F72-85BE-4915-94D6-05BB3F514830}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MeetingAssistant.Linux", "src\MeetingAssistant.Linux\MeetingAssistant.Linux.csproj", "{75D06CE7-45DA-4CCE-A979-82A32851AE2C}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{5901A17A-F138-4575-B28D-57C32599EEED}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MeetingAssistant.Linux.Smoke", "tests\MeetingAssistant.Linux.Smoke\MeetingAssistant.Linux.Smoke.csproj", "{1603B242-9AC4-48D3-8369-01E13A183966}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -20,8 +28,20 @@ Global
 		{B7F69B95-B3B9-4F7D-8D33-2DC2A2F7C7CC}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{B7F69B95-B3B9-4F7D-8D33-2DC2A2F7C7CC}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{B7F69B95-B3B9-4F7D-8D33-2DC2A2F7C7CC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{75D06CE7-45DA-4CCE-A979-82A32851AE2C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{75D06CE7-45DA-4CCE-A979-82A32851AE2C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{75D06CE7-45DA-4CCE-A979-82A32851AE2C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{75D06CE7-45DA-4CCE-A979-82A32851AE2C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1603B242-9AC4-48D3-8369-01E13A183966}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1603B242-9AC4-48D3-8369-01E13A183966}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1603B242-9AC4-48D3-8369-01E13A183966}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1603B242-9AC4-48D3-8369-01E13A183966}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{75D06CE7-45DA-4CCE-A979-82A32851AE2C} = {4F116F72-85BE-4915-94D6-05BB3F514830}
+		{1603B242-9AC4-48D3-8369-01E13A183966} = {5901A17A-F138-4575-B28D-57C32599EEED}
 	EndGlobalSection
 EndGlobal

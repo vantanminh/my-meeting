@@ -120,39 +120,45 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-      - name: Upload application payload artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: meeting-assistant-windows-publish
-          path: src/MeetingAssistant/bin/Release/net8.0-windows/win-x64/publish
-          if-no-files-found: error
-          retention-days: 1
-
   build-fedora-rpm:
     needs: build-windows
     runs-on: ubuntu-latest
     env:
       RELEASE_VERSION: ${{ needs.build-windows.outputs.version }}
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
 
     steps:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Download application payload
-        uses: actions/download-artifact@v4
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
         with:
-          name: meeting-assistant-windows-publish
-          path: publish
+          dotnet-version: 8.x
+
+      - name: Run native Linux smoke checks
+        run: dotnet run --project tests/MeetingAssistant.Linux.Smoke/MeetingAssistant.Linux.Smoke.csproj --configuration Release
+
+      - name: Publish native Linux application
+        run: |
+          dotnet publish src/MeetingAssistant.Linux/MeetingAssistant.Linux.csproj \
+            --configuration Release \
+            --runtime linux-x64 \
+            --self-contained true \
+            -p:Version="$RELEASE_VERSION" \
+            -p:PublishSingleFile=true \
+            -p:IncludeNativeLibrariesForSelfExtract=true \
+            -p:EnableCompressionInSingleFile=true \
+            --output dist/linux-publish
 
       - name: Build Fedora RPM
         run: |
-          mkdir -p dist
           docker run --rm \
             -e RELEASE_VERSION \
             -v "$PWD:/work" \
             -w /work \
             fedora:latest \
-            bash -lc 'dnf install -q -y rpm-build >/dev/null && ./installer/build-fedora-rpm.sh publish "$RELEASE_VERSION" dist'
+            bash -lc 'dnf install -q -y rpm-build >/dev/null && ./installer/build-fedora-rpm.sh dist/linux-publish "$RELEASE_VERSION" dist'
 
       - name: Upload Fedora RPM artifact
         uses: actions/upload-artifact@v4

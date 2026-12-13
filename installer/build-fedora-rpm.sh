@@ -2,7 +2,7 @@
 set -euo pipefail
 
 usage() {
-    echo "Usage: $0 <publish-dir> <version> <output-dir>" >&2
+    echo "Usage: $0 <linux-publish-dir> <version> <output-dir>" >&2
 }
 
 publish_dir=${1:-}
@@ -19,8 +19,8 @@ if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
     exit 1
 fi
 
-if [[ ! -f "$publish_dir/MeetingAssistant.exe" ]]; then
-    echo "MeetingAssistant.exe was not found in $publish_dir" >&2
+if [[ ! -f "$publish_dir/MeetingAssistant" ]]; then
+    echo "The native MeetingAssistant executable was not found in $publish_dir" >&2
     exit 1
 fi
 
@@ -42,14 +42,13 @@ mkdir -p \
     "$payload/usr/share/icons/hicolor/scalable/apps" \
     "$output_dir"
 
-cp -a "$publish_dir"/. "$payload/opt/$name/"
-chmod 755 "$payload/opt/$name/MeetingAssistant.exe"
+cp "$publish_dir/MeetingAssistant" "$payload/opt/$name/MeetingAssistant"
+chmod 755 "$payload/opt/$name/MeetingAssistant"
 cp "$repo_root/installer/meeting-assistant.svg" "$payload/usr/share/icons/hicolor/scalable/apps/$name.svg"
 
 cat > "$payload/usr/bin/$name" <<'LAUNCHER'
 #!/bin/sh
-export WINEDEBUG=-all
-exec wine /opt/meeting-assistant/MeetingAssistant.exe "$@"
+exec /opt/meeting-assistant/MeetingAssistant "$@"
 LAUNCHER
 chmod 755 "$payload/usr/bin/$name"
 
@@ -73,18 +72,41 @@ cat > "$topdir/SPECS/$name.spec" <<SPEC
 Name:           $name
 Version:        $version
 Release:        1%{?dist}
-Summary:        Meeting Assistant desktop compatibility package
+Summary:        Native Meeting Assistant desktop application
 License:        Proprietary
 Source0:        %{name}-%{version}.tar.gz
-Requires:       wine
+Requires:       pulseaudio-utils
+Requires:       ffmpeg-free
+Requires:       fontconfig
+Requires:       freetype
+Requires:       libicu
+Requires:       libssl.so.3()(64bit)
+Requires:       libcrypto.so.3()(64bit)
+Requires:       libX11
+Requires:       libXext
+Requires:       libXrandr
+Requires:       libXi
+Requires:       libXcursor
+Requires:       libXrender
+Requires:       libXfixes
+Requires:       libxcb
+Requires:       libwayland-client
+Requires:       libwayland-cursor
+Requires:       libwayland-egl
+Requires:       libxkbcommon
+Requires:       libxkbcommon-x11
+Requires:       mesa-libEGL
+Requires:       mesa-libGL
+Requires:       dbus-libs
 BuildArch:      x86_64
 %define debug_package %{nil}
+%global __strip /bin/true
 
 %description
-Meeting Assistant packages the self-contained Windows desktop build with a
-Fedora launcher that runs it through Wine. This compatibility package makes
-the application installable on Fedora; Windows-specific audio integration can
-differ from native Windows behavior.
+Meeting Assistant is a native Linux desktop build for Fedora. It records
+microphone and system-output audio through the user's PipeWire/PulseAudio
+session, stores meetings locally, and produces transcripts and notes with the
+configured transcription providers. Wine is not required or used.
 
 %prep
 %setup -q
@@ -104,7 +126,7 @@ cp -a opt usr %{buildroot}/
 
 %changelog
 * Sun Dec 13 2026 Meeting Assistant maintainers
-- Automated Fedora compatibility package
+- Native Fedora desktop package
 SPEC
 
 rpmbuild -bb --define "_topdir $topdir" "$topdir/SPECS/$name.spec" >/dev/null

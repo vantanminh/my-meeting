@@ -1,0 +1,92 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="MeetingAssistant.Linux.MainWindow"
+        x:CompileBindings="False"
+        Title="Meeting Assistant"
+        Width="1120" Height="720" MinWidth="900" MinHeight="610"
+        Background="#F5F7F8">
+  <Grid RowDefinitions="Auto,*" ColumnDefinitions="320,*">
+    <Border Grid.ColumnSpan="2" Background="White" BorderBrush="#DFE5E6" BorderThickness="0,0,0,1" Padding="20,16">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+          <Border Width="42" Height="42" CornerRadius="13" Background="#0D8F6C">
+            <TextBlock Text="M" Foreground="White" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <StackPanel>
+            <TextBlock Text="Meeting Assistant" FontSize="20" FontWeight="SemiBold" />
+            <TextBlock x:Name="ProviderText" Text="Native Fedora recorder" Foreground="#697374" FontSize="12" />
+          </StackPanel>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <TextBox x:Name="MeetingTitleBox" Width="260" Watermark="Meeting title" VerticalContentAlignment="Center" />
+          <Button x:Name="StartButton" Click="Start_Click" Background="#0D8F6C" Foreground="White" Padding="18,9">Start recording</Button>
+          <Button x:Name="PauseButton" Click="Pause_Click" IsEnabled="False" Padding="16,9">Pause</Button>
+          <Button x:Name="StopButton" Click="Stop_Click" IsEnabled="False" Background="#263238" Foreground="White" Padding="18,9">Stop &amp; process</Button>
+        </StackPanel>
+        <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center">
+          <TextBlock x:Name="TimerText" Text="00:00" FontSize="24" FontWeight="SemiBold" HorizontalAlignment="Right" />
+          <TextBlock x:Name="RecordingStateText" Text="Idle" Foreground="#697374" FontSize="12" HorizontalAlignment="Right" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <Border Grid.Row="1" Background="White" BorderBrush="#DFE5E6" BorderThickness="0,0,1,0" Padding="16">
+      <Grid RowDefinitions="Auto,Auto,*,Auto">
+        <TextBlock Text="Meetings" FontSize="16" FontWeight="SemiBold" />
+        <Button x:Name="RefreshButton" Grid.Row="1" Click="Refresh_Click" Margin="0,12,0,10" HorizontalAlignment="Stretch">Refresh library</Button>
+        <ListBox x:Name="MeetingsList" Grid.Row="2" SelectionChanged="MeetingsList_SelectionChanged" />
+        <TextBlock x:Name="LibraryStatusText" Grid.Row="3" Text="No meetings yet" Foreground="#697374" FontSize="12" Margin="0,10,0,0" TextWrapping="Wrap" />
+      </Grid>
+    </Border>
+
+    <ScrollViewer Grid.Row="1" Grid.Column="1" Padding="24">
+      <StackPanel Spacing="18">
+        <Border Background="#FFF9ED" BorderBrush="#EBC56D" BorderThickness="1" CornerRadius="12" Padding="16" x:Name="SettingsPanel">
+          <StackPanel Spacing="10">
+            <TextBlock Text="Set up transcription" FontWeight="SemiBold" FontSize="16" />
+            <TextBlock Text="Add an AssemblyAI API key for speaker-labeled transcription and an OpenAI key for meeting notes. Keys are stored in your user settings file." TextWrapping="Wrap" Foreground="#595449" />
+            <Grid ColumnDefinitions="*,*">
+              <StackPanel Spacing="6">
+                <TextBlock Text="AssemblyAI API key" FontSize="12" Foreground="#595449" />
+                <TextBox x:Name="AssemblyKeyBox" PasswordChar="•" Watermark="AssemblyAI key" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Spacing="6" Margin="10,0,0,0">
+                <TextBlock Text="OpenAI API key" FontSize="12" Foreground="#595449" />
+                <TextBox x:Name="OpenAiKeyBox" PasswordChar="•" Watermark="OpenAI key" />
+              </StackPanel>
+            </Grid>
+            <Button x:Name="SaveKeysButton" Click="SaveKeys_Click" HorizontalAlignment="Left" Padding="16,8">Save keys</Button>
+          </StackPanel>
+        </Border>
+
+        <Border Background="White" BorderBrush="#DFE5E6" BorderThickness="1" CornerRadius="14" Padding="18">
+          <StackPanel Spacing="10">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock x:Name="DetailTitleText" Text="No meeting selected" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" />
+              <Button x:Name="RetryButton" Grid.Column="1" Click="Retry_Click" IsVisible="False" Padding="14,8">Retry processing</Button>
+            </Grid>
+            <TextBlock x:Name="DetailMetaText" Text="Record a meeting to create a transcript and notes." Foreground="#697374" TextWrapping="Wrap" />
+            <ProgressBar x:Name="ProcessingBar" Minimum="0" Maximum="100" Value="0" Height="7" IsVisible="False" />
+            <TextBlock x:Name="ProcessingText" Text="" Foreground="#0D6F57" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+
+        <Border Background="White" BorderBrush="#DFE5E6" BorderThickness="1" CornerRadius="14" Padding="18">
+          <StackPanel Spacing="10">
+            <TextBlock Text="Summary" FontSize="17" FontWeight="SemiBold" />
+            <TextBlock x:Name="SummaryText" Text="The meeting summary will appear here." TextWrapping="Wrap" />
+            <TextBlock Text="Action items" FontSize="15" FontWeight="SemiBold" Margin="0,8,0,0" />
+            <ItemsControl x:Name="ActionItemsList" />
+          </StackPanel>
+        </Border>
+
+        <Border Background="White" BorderBrush="#DFE5E6" BorderThickness="1" CornerRadius="14" Padding="18">
+          <StackPanel Spacing="10">
+            <TextBlock Text="Transcript" FontSize="17" FontWeight="SemiBold" />
+            <ItemsControl x:Name="TranscriptList" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</Window>

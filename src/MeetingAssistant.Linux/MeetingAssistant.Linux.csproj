@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>MeetingAssistant</AssemblyName>
+    <RootNamespace>MeetingAssistant.Linux</RootNamespace>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <Version Condition="'$(Version)' == ''">1.0.0</Version>
+    <AssemblyVersion Condition="'$(AssemblyVersion)' == ''">1.0.0.0</AssemblyVersion>
+    <FileVersion Condition="'$(FileVersion)' == ''">1.0.0.0</FileVersion>
+    <InformationalVersion Condition="'$(InformationalVersion)' == ''">1.0.0</InformationalVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="MeetingAssistant.Linux.Smoke" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.23" />
+    <PackageReference Include="NAudio" Version="2.2.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\MeetingAssistant\Models\MeetingModels.cs" Link="Shared\MeetingModels.cs" />
+    <Compile Include="..\MeetingAssistant\Services\AppPaths.cs" Link="Shared\AppPaths.cs" />
+    <Compile Include="..\MeetingAssistant\Services\TranscriptContracts.cs" Link="Shared\TranscriptContracts.cs" />
+    <Compile Include="..\MeetingAssistant\Services\AssemblyAiTranscriptionService.cs" Link="Shared\AssemblyAiTranscriptionService.cs" />
+    <Compile Include="..\MeetingAssistant\Services\MeetingSummaryService.cs" Link="Shared\MeetingSummaryService.cs" />
+    <Compile Include="..\MeetingAssistant\Services\MeetingProcessingService.cs" Link="Shared\MeetingProcessingService.cs" />
+    <Compile Include="..\MeetingAssistant\Services\MeetingAudioPreparation.cs" Link="Shared\MeetingAudioPreparation.cs" />
+    <Compile Include="..\MeetingAssistant\Services\JsonMeetingRepository.cs" Link="Shared\JsonMeetingRepository.cs" />
+    <Compile Include="..\MeetingAssistant\Services\SpeakerIdentity.cs" Link="Shared\SpeakerIdentity.cs" />
+    <Compile Include="..\MeetingAssistant\Services\DemoMeetingIntelligenceService.cs" Link="Shared\DemoMeetingIntelligenceService.cs" />
+    <Compile Include="..\MeetingAssistant\Services\OpenAiMeetingIntelligenceService.cs" Link="Shared\OpenAiMeetingIntelligenceService.cs" />
+  </ItemGroup>
+</Project>
